@@ -1,0 +1,35 @@
+{
+  "api": {
+    "url": "http://your-api-server:port/api/access/userInfo/list",
+    "page_size": 300,
+    "headers": {
+      "Content-Type": "application/json",
+      "Access-Token": "YOUR_ACCESS_TOKEN_HERE"
+    },
+    "params": {
+      "size": 300,
+      "current": 1,
+      "status": "",
+      "userName": "",
+      "employeeName": "",
+      "phone": "",
+      "idCard": ""
+    }
+  },
+  "database": {
+    "host": "your-database-host",
+    "port": 5432,
+    "user": "postgres",
+    "password": "YOUR_DATABASE_PASSWORD",
+    "database": "your_database_name",
+    "schema": "public",
+    "target_table": "personnel_authorization",
+    "user_table": "rbac_sys_user_test"
+  },
+  "fields": {
+    "api_id_field": "id",
+    "api_idcard_field": "idCard",
+    "db_credentials_field": "authorization_credentials",
+    "db_phone_field": "phone"
+  }
+}
