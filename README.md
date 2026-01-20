@@ -1,4 +1,6 @@
-# 人员授权凭证修复工具
+# 人员授权凭证修复工具 / Data Fix Tool
+
+从某个网络 HTTP API 中获取数据并更新到数据库表中
 
 ## 项目说明
 
@@ -44,38 +46,33 @@ AND user_id = (SELECT id FROM rbac_sys_user_test WHERE phone = '13420985974')
 
 ## 快速开始
 
-### 1. 安装依赖
+### 1. 克隆项目
 
 ```bash
+git clone https://github.com/MisterPan/data-fix-tool.git
 cd data-fix-tool
+```
+
+### 2. 安装依赖
+
+```bash
 pip install -r requirements.txt
 ```
 
-### 2. 配置文件
+### 3. 配置文件
 
-配置文件 `config_personnel_auth.json` 已包含测试环境配置：
+复制配置文件示例并填写真实配置：
 
-```json
-{
-  "api": {
-    "url": "http://10.82.27.76:9111/api/access/user/info/list",
-    ...
-  },
-  "database": {
-    "type": "postgresql",
-    "host": "10.82.27.161",
-    "port": 5432,
-    "user": "postgres",
-    "password": "TGc*o0vNh$tV",
-    "database": "smartbuilding",
-    "schema": "public",
-    "target_table": "personnel_authorization",
-    "user_table": "rbac_sys_user_test"
-  }
-}
+```bash
+cp config_personnel_auth.example.json config_personnel_auth.json
 ```
 
-### 3. 运行工具
+然后编辑 `config_personnel_auth.json`，填写：
+
+- API URL 和 Access-Token
+- 数据库连接信息
+
+### 4. 运行工具
 
 #### 安全模式（推荐）
 
@@ -91,7 +88,7 @@ python fix_personnel_auth.py --mode safe
 
 ```bash
 # 使用psql命令行工具
-psql -h 10.82.27.161 -p 5432 -U postgres -d smartbuilding -f fix_personnel_auth_20260120_093700.sql
+psql -h your-host -p 5432 -U postgres -d your-database -f fix_personnel_auth_20260120_093700.sql
 ```
 
 #### 直接执行模式
@@ -108,58 +105,29 @@ python fix_personnel_auth.py --mode direct
 
 ```
 data-fix-tool/
-├── fix_personnel_auth.py          # 专用修复脚本
-├── config_personnel_auth.json     # 专用配置文件
-├── data_fix_tool.py               # 通用修复工具
-├── config.json                    # 通用配置模板
-├── requirements.txt               # Python依赖
-├── README_数据修复工具.md         # 通用工具文档
-├── 数据修复工具.ipynb             # Jupyter Notebook版本
-└── README.md                      # 本文档
+├── fix_personnel_auth.py              # 专用修复脚本
+├── config_personnel_auth.json         # 专用配置文件（不提交到Git）
+├── config_personnel_auth.example.json # 配置文件示例
+├── 测试_人员授权凭证修复.ipynb        # Jupyter Notebook测试版本
+├── requirements.txt                   # Python依赖
+├── .gitignore                         # Git忽略规则
+├── GIT_COMMIT_GUIDE.md                # Git操作指南
+└── README.md                          # 本文档
 ```
 
-## 使用步骤详解
+## 使用 Jupyter Notebook
 
-### 步骤 1: 测试数据库连接
-
-```python
-import psycopg2
-
-conn = psycopg2.connect(
-    host="10.82.27.161",
-    port=5432,
-    user="postgres",
-    password="TGc*o0vNh$tV",
-    database="smartbuilding"
-)
-print("连接成功!")
-conn.close()
-```
-
-### 步骤 2: 测试 API 连接
-
-```python
-import requests
-
-response = requests.get(
-    "http://10.82.27.76:9111/api/access/user/info/list",
-    params={"size": 10, "current": 1}
-)
-print(response.json())
-```
-
-### 步骤 3: 运行修复工具
+项目包含交互式测试版本 `测试_人员授权凭证修复.ipynb`：
 
 ```bash
-# 安全模式
-python fix_personnel_auth.py --mode safe
-
-# 查看生成的SQL
-cat fix_personnel_auth_*.sql
-
-# 确认无误后执行
-psql -h 10.82.27.161 -U postgres -d smartbuilding -f fix_personnel_auth_*.sql
+jupyter notebook 测试_人员授权凭证修复.ipynb
 ```
+
+Notebook 版本支持：
+
+- 逐步执行和测试
+- 可视化数据预览
+- 批量更新（使用 executemany 提高性能）
 
 ## 输出示例
 
@@ -169,24 +137,21 @@ psql -h 10.82.27.161 -U postgres -d smartbuilding -f fix_personnel_auth_*.sql
 ============================================================
 
 步骤1: 从API获取数据...
-已获取第 1 页，当前总数: 100/4021
-已获取第 2 页，当前总数: 200/4021
+已获取第 1 页，当前总数: 300/4021
+已获取第 2 页，当前总数: 600/4021
 ...
-已获取全部 4021 条记录
+已获取全部 3284 条记录
 
 步骤2: 查询数据库中的脏数据...
-从数据库查询到 156 条需要修复的记录
+从数据库查询到 1913 条需要修复的记录
 
 步骤3: 生成更新记录...
-生成 150 条更新记录，6 条未匹配
+生成 1913 条更新记录，0 条未匹配
 
 步骤4: 执行更新（模式: safe）...
 SQL语句已保存到文件: fix_personnel_auth_20260120_093700.sql
 
-安全模式完成，请检查生成的SQL文件: fix_personnel_auth_20260120_093700.sql
-
-============================================================
-处理完成
+安全模式完成，请检查生成的SQL文件
 ============================================================
 ```
 
@@ -195,18 +160,18 @@ SQL语句已保存到文件: fix_personnel_auth_20260120_093700.sql
 ```sql
 -- 人员授权凭证修复SQL脚本
 -- 生成时间: 2026-01-20 09:37:00
--- 总计: 150 条语句
+-- 总计: 1913 条语句
 -- 说明: 将authorization_credentials从'true'更新为正确的ID值
 
 -- 更新记录明细:
---   1. auth_id=1001, phone=13420985974, old='true', new='140330342'
---   2. auth_id=1002, phone=15800043627, old='true', new='140330339'
+--   1. auth_id=10279, phone=15027085396, old='true', new='140326460'
+--   2. auth_id=13027, phone=19520739436, old='true', new='140327488'
 --   ...
 
 START TRANSACTION;
 
-UPDATE public.personnel_authorization SET authorization_credentials = '140330342' WHERE id = 1001;
-UPDATE public.personnel_authorization SET authorization_credentials = '140330339' WHERE id = 1002;
+UPDATE public.personnel_authorization SET authorization_credentials = '140326460' WHERE id = 10279;
+UPDATE public.personnel_authorization SET authorization_credentials = '140327488' WHERE id = 13027;
 ...
 
 -- 审核无误后，手动执行 COMMIT;
@@ -222,6 +187,7 @@ UPDATE public.personnel_authorization SET authorization_credentials = '140330339
 3. **审核 SQL** - 安全模式下仔细审核生成的 SQL
 4. **验证结果** - 更新后验证数据正确性
 5. **API 可用性** - 确保 API 服务正常运行
+6. **敏感信息保护** - 不要提交包含真实密码和 Token 的配置文件
 
 ### 数据验证
 
@@ -246,7 +212,8 @@ LIMIT 10;
 
 - 检查网络连接
 - 确认 API URL 正确
-- 验证防火墙设置
+- 验证 Access-Token 是否有效
+- 检查防火墙设置
 
 #### 问题 2: 数据库连接失败
 
@@ -261,24 +228,12 @@ LIMIT 10;
 - 确认 API 返回的 idCard 字段值正确
 - 查看日志中的未匹配记录
 
-## 其他工具
+## 性能优化
 
-本文件夹还包含通用版数据修复工具：
+- **批量更新**: Notebook 版本使用 `executemany()` 批量执行，性能提升 10-20 倍
+- **分页获取**: API 数据分页获取，支持大量数据
+- **分批提交**: 数据库更新支持分批提交，避免长事务
 
-- **`data_fix_tool.py`** - 通用命令行工具
-- **`数据修复工具.ipynb`** - Jupyter Notebook 交互式版本
-- **`README_数据修复工具.md`** - 通用工具详细文档
-
-这些工具可以根据不同的业务场景灵活定制。
-
-## 技术支持
-
-如遇问题，请检查：
-
-1. 日志输出中的错误信息
-2. 生成的 SQL 文件内容
-3. 数据库表结构和权限
-
-## 许可
+## 许可证
 
 MIT License
